@@ -70,7 +70,7 @@ app/src/main/java/com/example/verseplay/
 ### 运行调试
 1. 克隆仓库并在 Android Studio 中打开：
    ```bash
-   git clone git@github.com:Slirm/IsPlayer.git
+   git clone git@github.com:Slirm/versePlay.git
    ```
 2. 等待 Gradle 同步完成，连接真机或模拟器后直接运行 `app` 模块。
    - 若使用 MuMu 12 模拟器且未自动识别，可在终端执行 `adb connect 127.0.0.1:16384`（多开设备端口按 `32` 递增，如 `16416`）。
