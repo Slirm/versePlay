@@ -8,7 +8,21 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -25,17 +39,24 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.MenuOpen
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SortByAlpha
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
@@ -61,6 +83,7 @@ import com.example.isplayer.domain.model.LocalVideo
 import com.example.isplayer.presentation.components.VideoGridItemCard
 import com.example.isplayer.presentation.components.VideoItemCard
 import com.example.isplayer.utils.bounceClick
+import com.example.isplayer.utils.shimmerEffect
 import com.example.isplayer.utils.VideoMetadataUtils
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
@@ -486,41 +509,50 @@ fun HomeScreen(
                         detectTapGestures(onTap = { focusManager.clearFocus() })
                     }
             ) {
-                if (isSelectionMode) {
+                AnimatedContent(
+                    targetState = isSelectionMode,
+                    transitionSpec = {
+                        (fadeIn(tween(200)) + slideInVertically(tween(220)) { -it / 3 })
+                            .togetherWith(fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 3 })
+                    },
+                    label = "headerModeTransition"
+                ) { selectionActive ->
+                if (selectionActive) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         HeaderActionButton(
-                            icon = Icons.Default.Close,
+                            icon = Icons.Rounded.Close,
                             contentDescription = "取消选择",
                             onClick = { viewModel.clearVideoSelection() }
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = "已选择 ${uiState.selectedVideoIds.size} 个视频",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
                         Box {
                             HeaderActionButton(
-                                icon = Icons.Default.MoreVert,
+                                icon = Icons.Rounded.MoreVert,
                                 contentDescription = "更多视频操作",
+                                selected = showVideoActions,
                                 onClick = { showVideoActions = true }
                             )
                             DropdownMenu(expanded = showVideoActions, onDismissRequest = { showVideoActions = false }) {
                                 DropdownMenuItem(
                                     text = { Text("重命名") },
-                                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                                    leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
                                     enabled = selectedVideo != null,
                                     onClick = { videoToRename = selectedVideo; showVideoActions = false }
                                 )
                                 DropdownMenuItem(
                                     text = { Text("视频信息") },
-                                    leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
+                                    leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
                                     enabled = selectedVideo != null,
                                     onClick = { videoToInspect = selectedVideo; showVideoActions = false }
                                 )
@@ -528,57 +560,71 @@ fun HomeScreen(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         HeaderActionButton(
-                            icon = Icons.AutoMirrored.Filled.DriveFileMove,
+                            icon = Icons.AutoMirrored.Rounded.DriveFileMove,
                             contentDescription = "移动已选视频",
                             onClick = { showMoveSelectedDialog = true }
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         HeaderActionButton(
-                            icon = Icons.Default.Delete,
+                            icon = Icons.Rounded.Delete,
                             contentDescription = "删除已选视频",
-                            selected = true,
+                            destructive = true,
                             onClick = { showDeleteSelectedDialog = true }
                         )
                     }
                 } else {
                 // Header Area
+                val searchBorderColor by animateColorAsState(
+                    targetValue = if (isSearchFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    animationSpec = tween(180),
+                    label = "searchBorderColor"
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     HeaderActionButton(
-                        icon = Icons.Default.Menu,
+                        icon = Icons.Rounded.Menu,
+                        selectedIcon = Icons.Rounded.MenuOpen,
                         contentDescription = "打开菜单",
+                        selected = drawerState.targetValue == DrawerValue.Open,
                         onClick = { scope.launch { drawerState.open() } }
                     )
                     
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
                     
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
-                            .clip(MaterialTheme.shapes.extraLarge)
+                            .height(44.dp)
+                            .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surface)
-                            .padding(horizontal = 16.dp),
+                            .border(1.dp, searchBorderColor, CircleShape)
+                            .padding(horizontal = 14.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
                         BasicTextField(
                             value = searchQuery,
                             onValueChange = { viewModel.onSearchQueryChange(it) },
                             singleLine = true,
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             textStyle = androidx.compose.ui.text.TextStyle(
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 15.sp
+                                fontSize = 14.sp
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .onFocusChanged { isSearchFocused = it.isFocused },
                             decorationBox = { innerTextField ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Icon(
+                                        Icons.Rounded.Search,
+                                        contentDescription = null,
+                                        tint = if (isSearchFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Box(modifier = Modifier.weight(1f)) {
                                         if (searchQuery.isEmpty() && !isSearchFocused) {
@@ -590,15 +636,32 @@ fun HomeScreen(
                                         }
                                         innerTextField()
                                     }
+                                    AnimatedVisibility(
+                                        visible = searchQuery.isNotEmpty(),
+                                        enter = scaleIn(spring(dampingRatio = 0.65f, stiffness = 450f)) + fadeIn(tween(120)),
+                                        exit = scaleOut(tween(100)) + fadeOut(tween(100))
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Cancel,
+                                            contentDescription = "清除搜索",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .bounceClick(scaleDown = 0.85f) {
+                                                    viewModel.onSearchQueryChange("")
+                                                }
+                                        )
+                                    }
                                 }
                             }
                         )
                     }
                     
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
                     
                     HeaderActionButton(
-                        icon = if (isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                        icon = Icons.Outlined.GridView,
+                        selectedIcon = Icons.AutoMirrored.Rounded.ViewList,
                         contentDescription = "切换视图",
                         selected = isGridView,
                         onClick = { viewModel.onGridViewChange(!isGridView) }
@@ -607,20 +670,12 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     
                     Box {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .bounceClick { showSortMenu = true }
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surface),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.Sort,
-                                contentDescription = "排序",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        HeaderActionButton(
+                            icon = Icons.AutoMirrored.Rounded.Sort,
+                            contentDescription = "排序",
+                            selected = showSortMenu,
+                            onClick = { showSortMenu = true }
+                        )
                         
                         DropdownMenu(
                             expanded = showSortMenu,
@@ -628,21 +683,45 @@ fun HomeScreen(
                             modifier = Modifier.background(MaterialTheme.colorScheme.surface)
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Aa 按名称") },
+                                text = { Text("按名称") },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Rounded.SortByAlpha,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
                                 onClick = { 
                                     viewModel.onSortOrderChange(SortOrder.NAME)
                                     showSortMenu = false 
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("📅 按添加时间") },
+                                text = { Text("按添加时间") },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Rounded.Schedule,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
                                 onClick = { 
                                     viewModel.onSortOrderChange(SortOrder.DATE_ADDED)
                                     showSortMenu = false 
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("🕒 按视频时长") },
+                                text = { Text("按视频时长") },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Rounded.Timer,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
                                 onClick = { 
                                     viewModel.onSortOrderChange(SortOrder.DURATION)
                                     showSortMenu = false 
@@ -652,51 +731,65 @@ fun HomeScreen(
                     }
                 }
                 }
+                }
 
                 // Folder Tabs
                 LazyRow(
                     state = folderListState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(end = 16.dp)
+                    contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
-                    items(uiState.folders) { folder ->
+                    items(uiState.folders, key = { it.id }) { folder ->
                         val isSelected = folder.id == uiState.currentFolderId
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { viewModel.selectFolder(folder.id) },
-                            label = {
+                        val chipBg by animateColorAsState(
+                            targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                            animationSpec = tween(180),
+                            label = "folderChipBg"
+                        )
+                        val chipFg by animateColorAsState(
+                            targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            animationSpec = tween(180),
+                            label = "folderChipFg"
+                        )
+                        val chipBorder by animateColorAsState(
+                            targetValue = if (isSelected) Color.Transparent else MaterialTheme.colorScheme.outlineVariant,
+                            animationSpec = tween(180),
+                            label = "folderChipBorder"
+                        )
+                        Surface(
+                            color = chipBg,
+                            contentColor = chipFg,
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, chipBorder),
+                            modifier = Modifier
+                                .height(36.dp)
+                                .bounceClick(scaleDown = 0.94f) { viewModel.selectFolder(folder.id) }
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Text(
                                     text = folder.name,
                                     maxLines = 1,
-                                    style = MaterialTheme.typography.labelLarge
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                    )
                                 )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isSelected,
-                                borderColor = MaterialTheme.colorScheme.outlineVariant,
-                                selectedBorderColor = Color.Transparent
-                            )
-                        )
+                            }
+                        }
                     }
                 }
                 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 // Content Area
                 if (uiState.importProgress != null || (uiState.isLoading && uiState.videos.isEmpty())) {
                     LoadingLibraryState(
                         progress = uiState.importProgress,
-                        modifier = Modifier.fillMaxSize().padding(24.dp)
+                        isGridView = isGridView,
+                        modifier = Modifier.fillMaxSize()
                     )
                 } else if (uiState.videos.isEmpty()) {
                     EmptyLibraryState(
@@ -706,15 +799,24 @@ fun HomeScreen(
                         }
                     )
                 } else {
-                    if (isGridView) {
+                    AnimatedContent(
+                        targetState = isGridView,
+                        transitionSpec = {
+                            (fadeIn(tween(220)) + scaleIn(initialScale = 0.97f, animationSpec = tween(220)))
+                                .togetherWith(fadeOut(tween(150)) + scaleOut(targetScale = 0.98f, animationSpec = tween(150)))
+                        },
+                        label = "libraryViewModeTransition",
+                        modifier = Modifier.fillMaxSize()
+                    ) { gridMode ->
+                    if (gridMode) {
                         LazyVerticalGrid(
                             state = videoGridState,
                             columns = GridCells.Fixed(2),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(
                                 items = uiState.videos,
@@ -725,8 +827,12 @@ fun HomeScreen(
                                     title = video.title,
                                     duration = VideoMetadataUtils.formatDuration(video.duration),
                                     thumbnailUri = video.uri,
+                                    size = VideoMetadataUtils.formatSize(video.size),
+                                    is4K = video.is4K,
+                                    progress = video.playbackProgress,
                                     thumbnailSignature = "${video.size}:${video.duration}:${video.dateAdded}",
                                     selected = video.id in uiState.selectedVideoIds,
+                                    selectionMode = isSelectionMode,
                                     onClick = {
                                         if (isSelectionMode) {
                                             viewModel.toggleVideoSelection(video.id)
@@ -734,7 +840,8 @@ fun HomeScreen(
                                             onVideoClick(video)
                                         }
                                     },
-                                    onLongClick = { viewModel.enterSelection(video.id) }
+                                    onLongClick = { viewModel.enterSelection(video.id) },
+                                    modifier = Modifier.animateItem()
                                 )
                             }
                             item(span = { GridItemSpan(2) }) {
@@ -747,7 +854,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(
                                 items = uiState.videos,
@@ -764,6 +871,7 @@ fun HomeScreen(
                                     is4K = video.is4K,
                                     progress = video.playbackProgress,
                                     selected = video.id in uiState.selectedVideoIds,
+                                    selectionMode = isSelectionMode,
                                     onClick = {
                                         if (isSelectionMode) {
                                             viewModel.toggleVideoSelection(video.id)
@@ -771,13 +879,15 @@ fun HomeScreen(
                                             onVideoClick(video)
                                         }
                                     },
-                                    onLongClick = { viewModel.enterSelection(video.id) }
+                                    onLongClick = { viewModel.enterSelection(video.id) },
+                                    modifier = Modifier.animateItem()
                                 )
                             }
                             item {
                                 Spacer(modifier = Modifier.height(80.dp))
                             }
                         }
+                    }
                     }
                 }
             }
@@ -815,62 +925,186 @@ private fun HeaderActionButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
     selected: Boolean = false,
+    selectedIcon: androidx.compose.ui.graphics.vector.ImageVector = icon,
+    destructive: Boolean = false,
     onClick: () -> Unit
 ) {
+    val bgColor by animateColorAsState(
+        targetValue = when {
+            destructive -> MaterialTheme.colorScheme.error.copy(alpha = 0.14f)
+            selected -> MaterialTheme.colorScheme.primaryContainer
+            else -> MaterialTheme.colorScheme.surface
+        },
+        animationSpec = tween(180),
+        label = "headerActionBg"
+    )
+    val iconColor by animateColorAsState(
+        targetValue = when {
+            destructive -> MaterialTheme.colorScheme.error
+            selected -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(180),
+        label = "headerActionIcon"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected || destructive) Color.Transparent else MaterialTheme.colorScheme.outlineVariant,
+        animationSpec = tween(180),
+        label = "headerActionBorder"
+    )
     Box(
         modifier = Modifier
             .size(44.dp)
             .bounceClick { onClick() }
             .clip(CircleShape)
-            .background(
-                if (selected) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surface
-            ),
+            .background(bgColor)
+            .border(1.dp, borderColor, CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        AnimatedContent(
+            targetState = if (selected) selectedIcon else icon,
+            transitionSpec = {
+                (fadeIn(tween(150)) + scaleIn(initialScale = 0.82f, animationSpec = tween(150)))
+                    .togetherWith(fadeOut(tween(110)) + scaleOut(targetScale = 0.82f, animationSpec = tween(110)))
+            },
+            label = "headerActionIconMorph"
+        ) { targetIcon ->
+            Icon(
+                imageVector = targetIcon,
+                contentDescription = contentDescription,
+                tint = iconColor,
+                modifier = Modifier.size(21.dp)
+            )
+        }
     }
-
 }
 
 @Composable
 private fun LoadingLibraryState(
     progress: com.example.isplayer.domain.model.VideoImportProgress?,
+    isGridView: Boolean,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        val fraction = progress?.fraction
-        if (fraction == null) {
-            CircularProgressIndicator(modifier = Modifier.size(64.dp), strokeWidth = 5.dp)
-        } else {
-            CircularProgressIndicator(progress = { fraction }, modifier = Modifier.size(64.dp), strokeWidth = 5.dp)
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        if (progress?.totalCount != null) {
+    if (progress != null) {
+        Column(
+            modifier = modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            val fraction = progress.fraction
+            if (fraction == null) {
+                CircularProgressIndicator(modifier = Modifier.size(56.dp), strokeWidth = 4.dp)
+            } else {
+                CircularProgressIndicator(progress = { fraction }, modifier = Modifier.size(56.dp), strokeWidth = 4.dp)
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            if (progress.totalCount != null) {
+                Text(
+                    text = "${progress.processedCount}/${progress.totalCount}",
+                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+            }
             Text(
-                text = "${progress.processedCount}/${progress.totalCount}",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                text = if (progress.totalCount == null) "正在扫描视频" else "正在导入视频",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(8.dp))
         }
-        Text(
-            text = when {
-                progress == null -> "正在加载视频"
-                progress.totalCount == null -> "正在扫描视频"
-                else -> "正在导入视频"
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    } else if (isGridView) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = modifier.padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            userScrollEnabled = false
+        ) {
+            items(6) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = MaterialTheme.shapes.large,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                ) {
+                    Column(modifier = Modifier.padding(8.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(16f / 9f)
+                                .clip(MaterialTheme.shapes.medium)
+                                .shimmerEffect()
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.85f)
+                                .height(14.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .shimmerEffect()
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.5f)
+                                .height(12.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .shimmerEffect()
+                        )
+                    }
+                }
+            }
+        }
+    } else {
+        LazyColumn(
+            modifier = modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            userScrollEnabled = false
+        ) {
+            items(6) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = MaterialTheme.shapes.large,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(136.dp)
+                                .aspectRatio(16f / 9f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .shimmerEffect()
+                        )
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.9f)
+                                    .height(15.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .shimmerEffect()
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.55f)
+                                    .height(13.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .shimmerEffect()
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -885,6 +1119,21 @@ private fun EmptyLibraryState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(MaterialTheme.shapes.large)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.VideoLibrary,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(34.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(20.dp))
         Text(
             text = "还没有本地视频",
             style = MaterialTheme.typography.titleLarge,
@@ -897,13 +1146,13 @@ private fun EmptyLibraryState(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(22.dp))
         Button(
             onClick = onImportClick,
-            shape = MaterialTheme.shapes.medium,
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
+            shape = CircleShape,
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
         ) {
-            Text("导入文件夹")
+            Text("导入文件夹", fontWeight = FontWeight.SemiBold)
         }
     }
 }

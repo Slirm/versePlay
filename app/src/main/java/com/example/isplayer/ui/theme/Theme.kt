@@ -1,43 +1,73 @@
 package com.example.isplayer.ui.theme
 
 import android.app.Activity
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 
 private val LightColorScheme = lightColorScheme(
     primary = PrimaryBlue,
     onPrimary = Color.White,
     primaryContainer = PrimaryBlueContainer,
-    onPrimaryContainer = Color(0xFF09233E),
+    onPrimaryContainer = OnPrimaryBlueContainer,
     secondary = SecondarySlate,
     onSecondary = Color.White,
     secondaryContainer = SecondarySlateContainer,
-    onSecondaryContainer = Color(0xFF111C27),
+    onSecondaryContainer = OnSecondarySlateContainer,
     tertiary = TagOrange,
-    onTertiary = Color(0xFF402400),
+    onTertiary = Color.White,
     tertiaryContainer = TagOrangeContainer,
-    onTertiaryContainer = Color(0xFF2F1A00),
+    onTertiaryContainer = TagOrange,
     background = LightBackground,
     onBackground = TextPrimary,
     surface = LightSurface,
     surfaceContainer = LightSurfaceElevated,
-    surfaceContainerHigh = Color(0xFFF0F4F7),
-    surfaceContainerHighest = Color(0xFFE7EEF4),
+    surfaceContainerHigh = LightSurfaceHigh,
+    surfaceContainerHighest = LightSurfaceHighest,
     onSurface = TextPrimary,
     surfaceVariant = SearchBarBackground,
     onSurfaceVariant = TextSecondary,
     outline = DividerColor,
-    outlineVariant = Color(0xFFE4EAF0),
+    outlineVariant = LightOutlineVariant,
     error = ErrorRed,
     onError = Color.White
+)
+
+private val DarkColorScheme = darkColorScheme(
+    primary = DarkPrimaryBlue,
+    onPrimary = Color(0xFF061E3D),
+    primaryContainer = DarkPrimaryBlueContainer,
+    onPrimaryContainer = DarkOnPrimaryBlueContainer,
+    secondary = DarkSecondarySlate,
+    onSecondary = Color(0xFF0F1822),
+    secondaryContainer = DarkSecondarySlateContainer,
+    onSecondaryContainer = DarkOnSecondarySlateContainer,
+    tertiary = DarkTagOrange,
+    onTertiary = Color(0xFF2E1A04),
+    tertiaryContainer = DarkTagOrangeContainer,
+    onTertiaryContainer = DarkTagOrange,
+    background = DarkBackground,
+    onBackground = DarkTextPrimary,
+    surface = DarkSurface,
+    surfaceContainer = DarkSurfaceElevated,
+    surfaceContainerHigh = DarkSurfaceHigh,
+    surfaceContainerHighest = DarkSurfaceHighest,
+    onSurface = DarkTextPrimary,
+    surfaceVariant = DarkSearchBarBackground,
+    onSurfaceVariant = DarkTextSecondary,
+    outline = DarkDividerColor,
+    outlineVariant = DarkOutlineVariant,
+    error = DarkErrorRed,
+    onError = Color(0xFF3E0A0A)
 )
 
 private val AppShapes = Shapes(
@@ -45,22 +75,24 @@ private val AppShapes = Shapes(
     small = RoundedCornerShape(8.dp),
     medium = RoundedCornerShape(12.dp),
     large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(20.dp)
+    extraLarge = RoundedCornerShape(24.dp)
 )
 
 @Composable
 fun IsPlayerTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = LightColorScheme
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            // Use WindowCompat to set status bar color instead of deprecated property
             @Suppress("DEPRECATION")
             window.statusBarColor = android.graphics.Color.TRANSPARENT
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !darkTheme
+            controller.isAppearanceLightNavigationBars = !darkTheme
         }
     }
 

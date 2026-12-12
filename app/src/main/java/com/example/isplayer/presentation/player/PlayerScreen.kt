@@ -9,9 +9,15 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -20,23 +26,23 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.ScreenRotation
-import androidx.compose.material.icons.filled.ScreenLockRotation
-import androidx.compose.material.icons.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.ScreenRotation
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.ScreenLockRotation
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -52,8 +58,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -95,6 +103,7 @@ fun PlayerScreen(
     val context = LocalContext.current
     val activity = context as? Activity
     val lifecycleOwner = LocalLifecycleOwner.current
+    val hapticFeedback = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     
     val playlist by viewModel.playlist.collectAsStateWithLifecycle()
@@ -121,6 +130,7 @@ fun PlayerScreen(
     var isRotationLocked by remember { mutableStateOf(false) }
     var showPlaylist by remember { mutableStateOf(false) }
     var playbackSpeed by remember { mutableStateOf(1f) }
+    var isLongPressSpeedBoost by remember { mutableStateOf(false) }
 
     // Feedback states
     var volumeLevel by remember { mutableStateOf<Float?>(null) }
@@ -227,8 +237,15 @@ fun PlayerScreen(
         }
     }
     
-    LaunchedEffect(playbackSpeed) {
-        exoPlayer.setPlaybackSpeed(playbackSpeed)
+    val effectivePlaybackSpeed = if (isLongPressSpeedBoost) 2f else playbackSpeed
+    LaunchedEffect(effectivePlaybackSpeed) {
+        exoPlayer.setPlaybackSpeed(effectivePlaybackSpeed)
+    }
+
+    LaunchedEffect(isPlaying, isScreenLocked, currentVideoUri, showPlaylist) {
+        if (!isPlaying || isScreenLocked || showPlaylist) {
+            isLongPressSpeedBoost = false
+        }
     }
 
     val performExit: () -> Unit = {
@@ -439,10 +456,24 @@ fun PlayerScreen(
                 .fillMaxSize()
                 .pointerInput(isScreenLocked) {
                     detectTapGestures(
+                        onPress = {
+                            try {
+                                tryAwaitRelease()
+                            } finally {
+                                if (isLongPressSpeedBoost) {
+                                    isLongPressSpeedBoost = false
+                                }
+                            }
+                        },
                         onTap = { isControlsVisible = !isControlsVisible },
                         onDoubleTap = {
                             if (isScreenLocked) return@detectTapGestures
                             if (isPlaying) exoPlayer.pause() else exoPlayer.play()
+                        },
+                        onLongPress = {
+                            if (isScreenLocked || !isPlaying) return@detectTapGestures
+                            isLongPressSpeedBoost = true
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                         }
                     )
                 }
@@ -458,6 +489,7 @@ fun PlayerScreen(
 
                     detectDragGestures(
                         onDragStart = { offset ->
+                            if (isLongPressSpeedBoost) return@detectDragGestures
                             startX = offset.x
                             startY = offset.y
                             isLeftEdge = offset.x < size.width / 2
@@ -488,6 +520,7 @@ fun PlayerScreen(
                             dragDirection = 0
                         },
                         onDrag = { change, _ ->
+                            if (isLongPressSpeedBoost) return@detectDragGestures
                             if (dragDirection == 0) {
                                 val dx = Math.abs(change.position.x - startX)
                                 val dy = Math.abs(change.position.y - startY)
@@ -561,7 +594,7 @@ fun PlayerScreen(
                                 .padding(end = 14.dp)
                         ) {
                             PlayerIconButton(
-                                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                                icon = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = "返回",
                                 onClick = { performExit() }
                             )
@@ -577,7 +610,8 @@ fun PlayerScreen(
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         PlayerIconButton(
-                            icon = if (isRotationLocked) Icons.Default.ScreenLockRotation else Icons.Default.ScreenRotation,
+                            icon = Icons.Outlined.ScreenRotation,
+                            selectedIcon = Icons.Rounded.ScreenLockRotation,
                             contentDescription = "锁定旋转",
                             selected = isRotationLocked,
                             onClick = {
@@ -675,14 +709,16 @@ fun PlayerScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 PlayerIconButton(
-                                    icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    icon = Icons.Rounded.PlayArrow,
+                                    selectedIcon = Icons.Rounded.Pause,
                                     contentDescription = "播放或暂停",
+                                    selected = isPlaying,
                                     prominent = true,
                                     onClick = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() }
                                 )
 
                                 PlayerIconButton(
-                                    icon = Icons.Default.SkipNext,
+                                    icon = Icons.Rounded.SkipNext,
                                     contentDescription = "下一个视频",
                                     onClick = {
                                         playNextVideo()
@@ -695,7 +731,8 @@ fun PlayerScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 PlayerIconButton(
-                                    icon = Icons.AutoMirrored.Filled.FormatListBulleted,
+                                    icon = Icons.AutoMirrored.Outlined.FormatListBulleted,
+                                    selectedIcon = Icons.AutoMirrored.Rounded.FormatListBulleted,
                                     contentDescription = "播放列表",
                                     selected = showPlaylist,
                                     onClick = { showPlaylist = true }
@@ -727,26 +764,70 @@ fun PlayerScreen(
                 }
 
                 // Middle Right Lock Button
+                val lockBg by animateColorAsState(
+                    targetValue = if (isScreenLocked) MaterialTheme.colorScheme.primary.copy(alpha = 0.86f) else Color.Black.copy(alpha = 0.48f),
+                    animationSpec = tween(180),
+                    label = "lockScreenBg"
+                )
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = 16.dp)
                         .size(42.dp)
                         .clip(MaterialTheme.shapes.medium)
-                        .background(Color.Black.copy(alpha = 0.48f))
+                        .background(lockBg)
                         .bounceClick { isScreenLocked = !isScreenLocked },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (isScreenLocked) Icons.Default.Lock else Icons.Default.LockOpen,
-                        contentDescription = "Lock Screen",
-                        tint = Color.White
-                    )
+                    AnimatedContent(
+                        targetState = isScreenLocked,
+                        transitionSpec = {
+                            (fadeIn(tween(150)) + scaleIn(initialScale = 0.82f, animationSpec = tween(150)))
+                                .togetherWith(fadeOut(tween(110)) + scaleOut(targetScale = 0.82f, animationSpec = tween(110)))
+                        },
+                        label = "lockScreenIcon"
+                    ) { locked ->
+                        Icon(
+                            imageVector = if (locked) Icons.Rounded.Lock else Icons.Outlined.LockOpen,
+                            contentDescription = if (locked) "解锁屏幕" else "锁定屏幕",
+                            tint = Color.White
+                        )
+                    }
                 }
             }
         }
 
         // 4. Feedback Overlays
+        AnimatedVisibility(
+            visible = isLongPressSpeedBoost,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = if (isControlsVisible && !isScreenLocked) 64.dp else 24.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .background(Color.Black.copy(alpha = 0.64f), shape = CircleShape)
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FastForward,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "2x",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                )
+            }
+        }
+
         seekText?.let {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -820,7 +901,7 @@ fun PlayerScreen(
                     ) {
                         Text("播放列表", color = Color.White, style = MaterialTheme.typography.titleMedium)
                         IconButton(onClick = { showPlaylist = false }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Close", tint = Color.White)
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close", tint = Color.White)
                         }
                     }
                     LazyColumn(
@@ -887,29 +968,42 @@ private fun PlayerIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
     selected: Boolean = false,
+    selectedIcon: androidx.compose.ui.graphics.vector.ImageVector = icon,
     prominent: Boolean = false,
     onClick: () -> Unit
 ) {
+    val bgColor by animateColorAsState(
+        targetValue = when {
+            prominent -> MaterialTheme.colorScheme.primary
+            selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.36f)
+            else -> Color.White.copy(alpha = 0.12f)
+        },
+        animationSpec = tween(180),
+        label = "playerIconBg"
+    )
     Box(
         modifier = Modifier
             .size(40.dp)
             .clip(MaterialTheme.shapes.medium)
-            .background(
-                when {
-                    prominent -> MaterialTheme.colorScheme.primary
-                    selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-                    else -> Color.White.copy(alpha = 0.10f)
-                }
-            )
-            .bounceClick(scaleDown = 0.94f) { onClick() },
+            .background(bgColor)
+            .bounceClick(scaleDown = 0.90f) { onClick() },
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = Color.White,
-            modifier = Modifier.size(22.dp)
-        )
+        AnimatedContent(
+            targetState = if (selected) selectedIcon else icon,
+            transitionSpec = {
+                (fadeIn(tween(140)) + scaleIn(initialScale = 0.82f, animationSpec = tween(140)))
+                    .togetherWith(fadeOut(tween(100)) + scaleOut(targetScale = 0.82f, animationSpec = tween(100)))
+            },
+            label = "playerIconMorph"
+        ) { targetIcon ->
+            Icon(
+                imageVector = targetIcon,
+                contentDescription = contentDescription,
+                tint = Color.White,
+                modifier = Modifier.size(22.dp)
+            )
+        }
     }
 }
 

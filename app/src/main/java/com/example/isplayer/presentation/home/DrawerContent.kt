@@ -1,7 +1,18 @@
 package com.example.isplayer.presentation.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -10,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -57,16 +69,17 @@ fun DrawerContent(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(MaterialTheme.shapes.large)
+                        .clip(MaterialTheme.shapes.medium)
                         .background(
                             Brush.linearGradient(
                                 colors = listOf(
-                                    Color(0xFF07111D),
-                                    Color(0xFF123B64),
-                                    Color(0xFF1B5DAB)
+                                    Color(0xFFFFFFFF),
+                                    Color(0xFFEDF5FF),
+                                    Color(0xFFD5E7FF)
                                 )
                             )
-                        ),
+                        )
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -74,7 +87,7 @@ fun DrawerContent(
                         contentDescription = null,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(4.dp)
+                            .padding(2.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
@@ -107,8 +120,10 @@ fun DrawerContent(
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
                     Box {
                         DrawerActionItem(
-                            icon = Icons.Outlined.AddBox, 
-                            text = "导入视频", 
+                            icon = if (isImportMenuExpanded) Icons.Rounded.AddToPhotos else Icons.Outlined.AddToPhotos,
+                            text = "导入视频",
+                            selected = isImportMenuExpanded,
+                            trailingIcon = if (isImportMenuExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                             onClick = { isImportMenuExpanded = true }
                         )
                         
@@ -126,7 +141,7 @@ fun DrawerContent(
                                     isImportMenuExpanded = false
                                     onImportVideoClick() 
                                 },
-                                leadingIcon = { Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                leadingIcon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                             )
                             DropdownMenuItem(
                                 text = { Text("从相册导入", fontSize = 14.sp) },
@@ -134,7 +149,7 @@ fun DrawerContent(
                                     isImportMenuExpanded = false
                                     onImportFromGalleryClick() 
                                 },
-                                leadingIcon = { Icon(Icons.Outlined.Image, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                             )
                             DropdownMenuItem(
                                 text = { Text("从下载文件夹导入", fontSize = 14.sp) },
@@ -142,7 +157,7 @@ fun DrawerContent(
                                     isImportMenuExpanded = false
                                     onImportFromDownloadClick() 
                                 },
-                                leadingIcon = { Icon(Icons.Outlined.SnippetFolder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                             )
                         }
                     }
@@ -164,6 +179,16 @@ fun DrawerContent(
                     folders.forEach { folder ->
                         val isSelected = folder.id == currentFolderId
                         var showFolderMenu by remember(folder.id) { mutableStateOf(false) }
+                        val rowBg by animateColorAsState(
+                            targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            animationSpec = tween(180),
+                            label = "drawerFolderBg"
+                        )
+                        val iconTint by animateColorAsState(
+                            targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            animationSpec = tween(180),
+                            label = "drawerFolderIconTint"
+                        )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -173,10 +198,7 @@ fun DrawerContent(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(MaterialTheme.shapes.medium)
-                                    .background(
-                                        if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                        else Color.Transparent
-                                    )
+                                    .background(rowBg)
                                     .combinedClickable(
                                         onClick = { onFolderClick(folder.id) },
                                         onLongClick = {
@@ -188,14 +210,23 @@ fun DrawerContent(
                                     .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = if (isSelected) Icons.Outlined.SnippetFolder else Icons.Outlined.Folder,
-                                    contentDescription = null,
-                                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(24.dp)
-                                )
+                                AnimatedContent(
+                                    targetState = isSelected,
+                                    transitionSpec = {
+                                        (fadeIn(tween(160)) + scaleIn(initialScale = 0.85f, animationSpec = tween(160)))
+                                            .togetherWith(fadeOut(tween(120)) + scaleOut(targetScale = 0.85f, animationSpec = tween(120)))
+                                    },
+                                    label = "drawerFolderIcon"
+                                ) { active ->
+                                    Icon(
+                                        imageVector = if (active) Icons.Rounded.Folder else Icons.Outlined.Folder,
+                                        contentDescription = null,
+                                        tint = iconTint,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
                                 Spacer(modifier = Modifier.width(16.dp))
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = folder.name,
                                         style = MaterialTheme.typography.titleSmall,
@@ -209,6 +240,18 @@ fun DrawerContent(
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                     }
+                                }
+                                AnimatedVisibility(
+                                    visible = isSelected,
+                                    enter = scaleIn(spring(dampingRatio = 0.65f, stiffness = 420f)) + fadeIn(tween(150)),
+                                    exit = scaleOut(tween(120)) + fadeOut(tween(120))
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
 
@@ -224,7 +267,7 @@ fun DrawerContent(
                                         onFolderRenameClick(folder)
                                     },
                                     leadingIcon = {
-                                        Icon(Icons.Outlined.Edit, contentDescription = null)
+                                        Icon(Icons.Rounded.Edit, contentDescription = null)
                                     }
                                 )
                                 DropdownMenuItem(
@@ -235,7 +278,7 @@ fun DrawerContent(
                                     },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Outlined.Delete,
+                                            Icons.Rounded.DeleteOutline,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.error
                                         )
@@ -257,7 +300,7 @@ fun DrawerContent(
                 elevation = CardDefaults.cardElevation(0.dp)
             ) {
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                    DrawerActionItem(icon = Icons.Outlined.Schedule, text = "最近播放", onClick = onRecentClick)
+                    DrawerActionItem(icon = Icons.Outlined.History, text = "最近播放", onClick = onRecentClick)
                     DrawerActionItem(icon = Icons.Outlined.Settings, text = "设置", onClick = onSettingsClick)
                 }
             }
@@ -269,35 +312,42 @@ fun DrawerContent(
 private fun DrawerActionItem(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     text: String,
+    selected: Boolean = false,
     onClick: () -> Unit,
     trailingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null
 ) {
+    val iconTint by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(160),
+        label = "drawerActionTint"
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .bounceClick { onClick() }
+            .bounceClick(scaleDown = 0.96f) { onClick() }
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = iconTint,
             modifier = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.width(16.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
         if (trailingIcon != null) {
             Icon(
                 imageVector = trailingIcon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp)
+                tint = iconTint,
+                modifier = Modifier.size(22.dp)
             )
         }
     }
