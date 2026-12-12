@@ -19,6 +19,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "IsPlayer"
+rootProject.name = "versePlay"
 include(":app")
  

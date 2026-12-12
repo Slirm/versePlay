@@ -10,7 +10,7 @@ People who keep local videos on their Android device and want a calm, fast way t
 
 ## Product Purpose
 
-IsPlayer is a lightweight local video library and player. Success means users can find a video quickly, understand where it lives, start playback confidently, and control playback without visual noise.
+versePlay（超越播放器）is a lightweight local video library and player. Success means users can find a video quickly, understand where it lives, start playback confidently, and control playback without visual noise.
 
 ## Brand Personality
 

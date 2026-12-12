@@ -1,8 +1,8 @@
-# Design System: IsPlayer
+# Design System: versePlay（超越播放器）
 
 ## 1. Visual Theme & Atmosphere
 
-IsPlayer is a refined, cinematic local video library and player for Android. Its visual atmosphere balances **calm architectural precision** with **tactile, spring-driven responsiveness** — thumbnails and video titles stay the visual heroes while surfaces, badges, and transitions feel alive and deliberate.
+versePlay（超越播放器）is a refined, cinematic local video library and player for Android. Its visual atmosphere balances **calm architectural precision** with **tactile, spring-driven responsiveness** — thumbnails and video titles stay the visual heroes while surfaces, badges, and transitions feel alive and deliberate.
 
 - **Adaptive Dual Theme:** Automatically adapts to system Light and Dark modes with calibrated contrast and zero pure-black surfaces.
 - **Light Mode Atmosphere:** Crisp cool-slate canvas with layered pure-white cards, whisper-thin structural borders, and a deep cinematic cobalt accent.

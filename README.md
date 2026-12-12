@@ -1,6 +1,6 @@
-# IsPlayer
+# versePlay（超越播放器）
 
-一款轻量、克制、注重观影体验的 Android 本地视频库与播放器应用。无需云端账号，专注于快速管理本地视频、离线播放（含本地 HLS `.m3u8`），并提供流畅的手势控制与细腻的 Material 3 交互动效。
+**versePlay（中文译名：超越播放器）** 是一款轻量、克制、注重观影体验的 Android 本地视频库与播放器应用。无需云端账号，专注于快速管理本地视频、离线播放（含本地 HLS `.m3u8`），并提供流畅的手势控制与细腻的 Material 3 交互动效。
 
 ---
 
@@ -45,7 +45,7 @@
 ## 项目结构
 
 ```text
-app/src/main/java/com/example/isplayer/
+app/src/main/java/com/example/verseplay/
 ├── data/               # Room 数据库、本地文件与 HLS 存储支持、仓储实现
 ├── domain/             # 领域模型（LocalVideo / Folder）与用例（UseCases）
 ├── presentation/

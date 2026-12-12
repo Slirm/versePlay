@@ -16,11 +16,11 @@ val hasReleaseSigning = listOf("storeFile", "storePassword", "keyAlias")
     .all { !releaseSigningProperties.getProperty(it).isNullOrBlank() }
 
 android {
-    namespace = "com.example.isplayer"
+    namespace = "com.example.verseplay"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.isplayer"
+        applicationId = "com.example.verseplay"
         minSdk = 24
         targetSdk = 35
         versionCode = 1
